@@ -1,0 +1,36 @@
+# Domain suites (profile `default`, features/domain) on CoreShop's testing kit, see docs/running-the-tests.md.
+# Calls cors-gmbh/shared-workflows' behat.yaml, the mirror of coreshop/workflow-collection's behat.yml that takes
+# the secrets explicitly (`secrets: inherit` does not reach a workflow of another organization).
+
+name: Behat Domain
+on:
+  push:
+    branches: [ '*.x' ]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+  pull_request:
+    branches: [ '*.x' ]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+jobs:
+  behat:
+    uses: cors-gmbh/shared-workflows/.github/workflows/behat.yaml@main
+    with:
+      php_versions: '["8.4", "8.5"]'
+      pimcore_versions: '["^2026.2"]'
+      install-data-hub: false
+      run-symfony-server: false
+    secrets:
+      composer_auth: ${{ secrets.COMPOSER_AUTH }}
+      # Written to .env.local and .env.test.local; empty values are dropped, so the instance identifier
+      # falls back to the committed .env.
+      env_local: |
+        PIMCORE_ENCRYPTION_SECRET=${{ secrets.PIMCORE_ENCRYPTION_SECRET }}
+        PIMCORE_INSTANCE_IDENTIFIER=${{ secrets.PIMCORE_INSTANCE_IDENTIFIER }}
+        PIMCORE_PRODUCT_KEY=${{ secrets.PIMCORE_PRODUCT_KEY }}

@@ -116,6 +116,10 @@ vendor/bin/phpstan analyse
 vendor/bin/psalm
 ```
 
+The bundle is tested with Behat on CoreShop's testing kit: domain features for the access control and the asset
+routes, Studio features for the navigation entry, the widget and Adminer in it. How to install and run them is
+described in [Running the Tests](docs/running-the-tests.md).
+
 ### Product registration
 
 The test application boots only with a registered Pimcore instance. The instance identifier
