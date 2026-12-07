@@ -1,180 +1,81 @@
 [![CORS - One system. Down to the Core.](https://raw.githubusercontent.com/cors-gmbh/.github/refs/heads/main/cors-banner.jpg)](https://cors.gmbh)
 
-CORS Adminer Bundle
---------
+# cors/adminer
 
-We love Adminer! And we had to bring it back. This bundle brings Adminer into Pimcore Studio.
+Brings the [Adminer](https://www.adminer.org) database manager into Pimcore Studio. Pimcore admins open it from the
+Studio menu and land directly in the Pimcore database, without a separate login.
 
-Also shoutout to Blackbit (https://github.com/BlackbitDigitalCommerce) for the original implementation for Pimcore 12. We separeted this from the amazing DataDirector Bundle into a standalone bundle.
+Thanks to [Blackbit](https://github.com/BlackbitDigitalCommerce) for the original implementation in their DataDirector
+bundle; this bundle is the standalone version of it.
 
-> **Branch 2026.x is Pimcore 2026.x and Pimcore Studio only.** The classic admin UI was
-> removed from Pimcore 2026, so this branch ships no ExtJS integration. For Pimcore 11 use
-> branch `1.x`, for Pimcore 12.3 with the classic admin use `2.x`.
+> [!NOTE]
+> Branch `2026.x` supports Pimcore 2026 with Pimcore Studio only; Pimcore 2026 no longer has the classic admin UI.
+> For Pimcore 11 use branch `1.x`, for Pimcore 12.3 with the classic admin UI use branch `2.x`.
 
-# Installation
+## Features
 
-Requires Pimcore 2026.1 or newer with `pimcore/studio-ui-bundle` (a hard dependency — the
-bundle is a Studio plugin).
+- Adminer 6 in a Studio widget under **System → Adminer**.
+- Connects automatically with the credentials of Pimcore's Doctrine connection, including its MySQL SSL options.
+- Available to Pimcore **admin** users only; everyone else gets a 403.
+- Upstream Adminer plugins: frames, tables filter, and the date, JSON, bz2, zip, XML and alter dump formats.
+- CORS additions: sticky table headers, readable Unix timestamps (click to toggle), remembered menu scroll position,
+  and table/column suggestions in *SQL command*.
+- No version check against adminer.org (the version is managed by Composer); Konya design as the only stylesheet.
 
-## 1. Require the bundle
+## Requirements
 
-```bash
-composer require cors/adminer
-```
-
-The bundle ships Adminer 6 (`vrana/adminer ^6.1`), which is not affected by advisory
-`PKSA-5hbx-ykrq-c4p8` (CVE-2026-25892). Projects that added this advisory to their
-`config.audit.ignore` or `config.policy.advisories.ignore-id` list for earlier versions of the
-bundle can remove the entry again.
-
-## 2. `config/bundles.php` — register the bundle
-
-```php
-return [
-    // …
-    \CORS\Bundle\AdminerBundle\CORSAdminerBundle::class => ['all' => true],
-];
-```
-
-Restrict it to the environments that should have database access, e.g.
-`['dev' => true, 'staging' => true]`.
-
-## 3. Publish the assets — in this order
-
-```bash
-bin/console cache:clear        # warmup unpacks the Studio build archive into the bundle
-bin/console assets:install     # publishes it to public/bundles/corsadminer
-```
-
-The order matters: `BuildArchiveExtractor` unpacks `src/Resources/build-dist/build-<id>.zip`
-into the bundle's `Resources/public/studio` during cache warmup, so warmup has to run before
-the assets are published. In a Docker build both commands must run at image build time —
-the extractor writes into `vendor/`, which is usually read-only at runtime. If you publish
-with `--symlink`, the webserver container needs the same `vendor/` mount as PHP, otherwise
-the Studio plugin's `exposeRemote.js` 404s and the plugin is silently absent.
-
-**No security configuration is needed** — see *Access control*.
-
-## 4. Verify
-
-```bash
-bin/console debug:router | grep -i adminer      # cors_adminer + two asset routes
-curl -sk -o /dev/null -w '%{http_code}\n' \
-  https://<host>/pimcore-studio/api/cors-adminer/adminer          # 401/403 when logged out
-curl -sk -o /dev/null -w '%{http_code}\n' \
-  https://<host>/bundles/corsadminer/studio/<build-id>/static/js/remoteEntry.js   # 200
-```
-
-Then open Studio and pick **System → Adminer**.
-
-# Access control
-
-The routes live under the Studio API prefix:
-
-| Route | Path |
+| Package | Version |
 | --- | --- |
-| `cors_adminer` | `/pimcore-studio/api/cors-adminer/adminer` |
-| `cors_adminer_static` | `/pimcore-studio/api/cors-adminer/adminer/static/{path}` |
-| `cors_adminer_designs` | `/pimcore-studio/api/cors-adminer/adminer/designs/{path}` |
+| PHP | 8.4 or 8.5 (as required by Pimcore 2026) |
+| `pimcore/pimcore` | `^2026.2` |
+| `pimcore/studio-ui-bundle` | `^2026.2` |
+| `vrana/adminer` | `^6.1` (installed as a dependency) |
 
-That prefix is what every Studio installation already protects, so the bundle needs no
-firewall or `access_control` of its own:
+## Installation
 
-- the `pimcore_studio` firewall (`^/pimcore-studio/api(/.*)?$`) authenticates the request from
-  the session token the Studio login writes — which is what makes the widget's iframe work;
-- the `- { path: ^/pimcore-studio/api, roles: ROLE_PIMCORE_USER }` access-control rule of a
-  standard Studio setup keeps anonymous requests out.
+1. Require the bundle:
 
-On top of that the controller itself serves **Pimcore admin users only** and answers everyone
-else with 403 — Adminer connects with the credentials of the Pimcore database connection and
-its own login always succeeds, so the route must establish who is calling and may not depend
-on the host project's configuration. The user is read from the security token, falling back to
-the `pimcore_admin` session context.
+   ```bash
+   composer require cors/adminer
+   ```
 
-If you change `pimcore_studio_backend.url_prefix`, adjust
-`DefaultController::ROUTE_PREFIX` expectations accordingly — the routes are registered under
-the Studio default prefix, and only the controller's own admin check would still apply.
+2. Register it in `config/bundles.php`. Restrict it to the environments that should have database access:
 
-## Webserver note
+   ```php
+   return [
+       // …
+       CORS\Bundle\AdminerBundle\CORSAdminerBundle::class => ['dev' => true, 'staging' => true],
+   ];
+   ```
 
-The asset routes serve URLs ending in `.css`, `.js` and `.svg`. If your webserver resolves those from
-disk before passing the request to PHP (the classic Pimcore nginx recipe does, usually with an
-exception for `/admin`), add an exception for the Adminer path, e.g.:
+3. Publish the Studio plugin, in this order:
 
-```nginx
-location ~* ^/pimcore-studio/api/cors-adminer {
-    rewrite .* /index.php$is_args$args last;
-}
-```
+   ```bash
+   bin/console cache:clear      # cache warmup unpacks the Studio build archive into the bundle
+   bin/console assets:install   # publishes it to public/bundles/corsadminer
+   ```
 
-## Rate limiting
+No security configuration is needed: the routes live under the Studio API prefix and are covered by the firewall and
+access control every Studio installation already has. See [Access control and webserver](docs/01-access-control.md)
+for the details, including the webserver rule some setups need.
 
-Studio's `RateLimitSubscriber` applies to everything under the API prefix: 500 requests per
-minute per client IP, shared with the rest of Studio. A page view in Adminer costs a handful
-of requests, so this is only worth knowing if you script against it.
+> [!NOTE]
+> `vrana/adminer` 6 is not affected by advisory `PKSA-5hbx-ykrq-c4p8` (CVE-2026-25892). If you ignored that advisory
+> in `config.audit.ignore` or `config.policy.advisories.ignore-id` for an earlier version of this bundle, you can
+> remove the entry.
 
-## Troubleshooting
+## Usage
 
-- **401 on the widget although you are logged in** — your project changed
-  `pimcore_studio_backend.url_prefix`, so the routes fall outside the `pimcore_studio`
-  firewall. Either keep the default prefix or add a firewall for
-  `^/pimcore-studio/api/cors-adminer` with `context: pimcore_admin`.
-- **403 with "Adminer is available to Pimcore admin users only"** — the logged-in user is not
-  a Pimcore admin. That is by design.
-- **No Adminer entry in Studio** — the plugin assets are not reachable. Request
-  `/bundles/corsadminer/studio/<build-id>/static/js/remoteEntry.js`; a 404 means the publish
-  step ran in the wrong order, or the webserver cannot follow the asset symlink.
-- **Adminer opens but is unstyled** — the webserver is resolving the asset routes'
-  `.css`/`.js` URLs from disk; see *Webserver note*.
+Open Pimcore Studio as an admin user and choose **System → Adminer**. The widget opens Adminer in an iframe, already
+connected to the Pimcore database. The database list shows every schema the connection user can see.
 
-# Adminer integration
+## Documentation
 
-The bundle runs the source version of Adminer 6 from `vendor/vrana/adminer/adminer/index.php`;
-the Composer package does not contain the compiled single-file `adminer.php`. The controller
-provides the global `adminer_object()`, which returns an `Adminer\Plugins` instance with:
+- [Access control and webserver](docs/01-access-control.md) – routes, who may use Adminer, webserver and rate-limit
+  notes, external scripts.
+- [Troubleshooting](docs/02-troubleshooting.md) – verifying the installation and fixing a missing or broken widget.
 
-- `PimcoreAdminerPlugin`: connects with the credentials of Pimcore's Doctrine connection,
-  submits Adminer's login form automatically and disables the version check and the web app
-  manifest,
-- `AdminerPlugins`: sticky table headers, readable Unix timestamps, remembered menu scroll
-  position and table/column suggestions in *SQL command*,
-- the upstream plugins `frames`, `tables-filter`, `dump-date`, `dump-json`, `dump-bz2`,
-  `dump-zip`, `dump-xml`, `dump-alter` and, if the connection uses SSL, `login-ssl`,
-- the Konya design as the only stylesheet.
-
-# Pimcore Studio
-
-This bundle ships with a Pimcore Studio plugin so that Adminer is available in the new Studio interface.
-
-## Studio assets
-
-The Studio plugin ships as a build archive in `src/Resources/build-dist/build-<id>.zip`;
-Pimcore's `BuildArchiveExtractor` unpacks it into `src/Resources/public/studio` at cache
-warmup, so a project needs no npm. The build id is a hash of the frontend sources, and the
-synced frontend-build workflow refreshes the archive on every push to a version branch.
-
-The npm version of `@pimcore/studio-ui-bundle` in `assets/package.json` has to match the
-composer-installed PHP bundle of the target installation; the shared module federation
-singletons break otherwise. The archive on this branch is built against 2026.2.8.
-
-To rebuild locally after changing the frontend code (Node 22):
-
-```bash
-cd <bundle-root>/assets
-npm install
-npm run build        # writes the archive; commit it together with the source change
-```
-
-During development `npm run dev-server` inside `assets` starts the rsbuild dev server.
-
-## Product registration
-
-The test application boots only with a registered Pimcore instance. The instance identifier
-(`PIMCORE_INSTANCE_IDENTIFIER`) is committed in `.env`; put `PIMCORE_ENCRYPTION_SECRET` and
-`PIMCORE_PRODUCT_KEY` of an instance registered at license.pimcore.com into your uncommitted
-`.env.local`. CI gets the same three values from the repository secrets of the same name.
-
-# Development
+## Development
 
 The repository doubles as a runnable Pimcore application on **Pimcore 2026 with Studio** (the
 CORS bundle template: `Kernel.php`, `bin/console`, `config/`, `dev/`, `docker-compose.yaml`
@@ -215,5 +116,34 @@ vendor/bin/phpstan analyse
 vendor/bin/psalm
 ```
 
-# License
-MIT and therefore POCL compatible
+### Product registration
+
+The test application boots only with a registered Pimcore instance. The instance identifier
+(`PIMCORE_INSTANCE_IDENTIFIER`) is committed in `.env`; put `PIMCORE_ENCRYPTION_SECRET` and
+`PIMCORE_PRODUCT_KEY` of an instance registered at license.pimcore.com into your uncommitted
+`.env.local`. CI gets the same three values from the repository secrets of the same name.
+
+### Studio frontend build
+
+The Studio plugin ships as a build archive in `src/Resources/build-dist/build-<id>.zip`;
+Pimcore's `BuildArchiveExtractor` unpacks it into `src/Resources/public/studio` at cache
+warmup, so a project needs no npm. The build id is a hash of the frontend sources, and the
+synced frontend-build workflow refreshes the archive on every push to a version branch.
+
+The npm version of `@pimcore/studio-ui-bundle` in `assets/package.json` has to match the
+composer-installed PHP bundle of the target installation; the shared module federation
+singletons break otherwise. The archive on this branch is built against 2026.2.8.
+
+To rebuild locally after changing the frontend code (Node 22):
+
+```bash
+cd <bundle-root>/assets
+npm install
+npm run build        # writes the archive; commit it together with the source change
+```
+
+During development `npm run dev-server` inside `assets` starts the rsbuild dev server.
+
+## License
+
+MIT, see [LICENSE.md](LICENSE.md).
