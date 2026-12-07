@@ -1,2 +1,3 @@
 imports:
     - suites/domain.yml
+    - suites/ui_studio.yml
