@@ -1,3 +1,2 @@
-# The suites of the profiles, one file per profile (tests/Behat/Resources/config/suites/).
-default:
-    suites: {}
+imports:
+    - suites/domain.yml

@@ -7,3 +7,8 @@ services:
         public: false
         tags:
             - { name: console.command }
+
+    # Contexts
+    CORS\Bundle\AdminerBundle\Tests\Behat\Context\Domain\AdminerRequestContext:
+        arguments:
+            - '@kernel'

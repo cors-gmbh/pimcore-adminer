@@ -1,0 +1,20 @@
+# Domain suites (profile `default`, features/domain): no browser, no web server. The requests to the bundle's routes run
+# through the kernel of the Behat process (Context\Domain\AdminerRequestContext).
+default:
+    suites:
+        domain_adminer_access:
+            contexts: &domain_contexts
+                - CoreShop\Bundle\TestBundle\Context\Hook\DoctrineORMContext
+                - CoreShop\Bundle\TestBundle\Context\Hook\PimcoreDaoContext
+
+                - CoreShop\Bundle\TestBundle\Context\Setup\StudioUserContext
+
+                - CoreShop\Bundle\TestBundle\Context\Domain\BackendAccessContext
+                - CORS\Bundle\AdminerBundle\Tests\Behat\Context\Domain\AdminerRequestContext
+            filters:
+                tags: "@domain&&@adminer_access"
+
+        domain_adminer_assets:
+            contexts: *domain_contexts
+            filters:
+                tags: "@domain&&@adminer_assets"
