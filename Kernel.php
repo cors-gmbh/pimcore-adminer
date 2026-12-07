@@ -22,7 +22,7 @@ use Symfony\WebpackEncoreBundle\WebpackEncoreBundle;
 
 /**
  * Dev-harness kernel. Not part of the distributed composer package (see .gitattributes);
- * only autoloaded through autoload-dev.
+ * only autoloaded through autoload-dev. Behat boots the same class (BehatKernel, behat.yml.dist).
  */
 class Kernel extends PimcoreKernel
 {
@@ -32,5 +32,15 @@ class Kernel extends PimcoreKernel
         // generic data index, …) is registered through config/bundles.php.
         $collection->addBundle(new CORSAdminerBundle());
         $collection->addBundle(new WebpackEncoreBundle());
+    }
+
+    #[\Override]
+    public function boot(): void
+    {
+        parent::boot();
+
+        // FriendsOfBehat creates the kernel itself, so the Behat contexts only see
+        // \Pimcore::getContainer() when the kernel registers itself here.
+        \Pimcore::setKernel($this);
     }
 }

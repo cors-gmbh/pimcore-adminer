@@ -37,3 +37,12 @@
 !/config/local/.gitkeep
 /config/reference.php
 supervisord.pid
+
+# --- Behat (CoreShop testing kit, docs/running-the-tests.md) ---
+# Screenshots and logs of failed steps (the directory has to exist: chromedriver writes its log there)
+/etc/build/*
+!/etc/build/.gitkeep
+/drivers
+# Machine-local settings of the testing kit
+/.testkit.local.env
+/behat.local.yml

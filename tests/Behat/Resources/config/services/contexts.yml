@@ -1,0 +1,9 @@
+services:
+    _defaults:
+        public: true
+
+    # Test environment only: the Behat workflow of CI runs coreshop:install, see the class.
+    CORS\Bundle\AdminerBundle\Tests\Behat\Command\CoreShopInstallPlaceholderCommand:
+        public: false
+        tags:
+            - { name: console.command }
