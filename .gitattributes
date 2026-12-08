@@ -18,7 +18,6 @@
 /etc                                    export-ignore
 /docker-compose.yaml                    export-ignore
 /.env                                   export-ignore
-/.env.dev                               export-ignore
 /.env.local                             export-ignore
 /.gitattributes                         export-ignore
 /.gitignore                             export-ignore
