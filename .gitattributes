@@ -11,6 +11,11 @@
 /var                                    export-ignore
 /assets                                 export-ignore
 /Kernel.php                             export-ignore
+/BehatKernel.php                        export-ignore
+/behat.yml.dist                         export-ignore
+/.testkit.env                           export-ignore
+/features                               export-ignore
+/etc                                    export-ignore
 /docker-compose.yaml                    export-ignore
 /.env                                   export-ignore
 /.env.local                             export-ignore

@@ -1,0 +1,36 @@
+# Pimcore Studio suites (profile `ui_studio`, features/ui/studio) on CoreShop's testing kit, see
+# docs/running-the-tests.md.
+
+name: Behat UI Studio
+on:
+  push:
+    branches: [ '*.x' ]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+  pull_request:
+    branches: [ '*.x' ]
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+jobs:
+  behat:
+    uses: cors-gmbh/shared-workflows/.github/workflows/behat.yaml@main
+    with:
+      php_versions: '["8.4", "8.5"]'
+      pimcore_versions: '["^2026.2"]'
+      install-data-hub: false
+      run-symfony-server: true
+      behat-profile: "ui_studio"
+    secrets:
+      composer_auth: ${{ secrets.COMPOSER_AUTH }}
+      # Written to .env.local and .env.test.local; empty values are dropped, so the instance identifier
+      # falls back to the default of the self-reference in the committed .env.
+      env_local: |
+        PIMCORE_ENCRYPTION_SECRET=${{ secrets.PIMCORE_ENCRYPTION_SECRET }}
+        PIMCORE_INSTANCE_IDENTIFIER=${{ secrets.PIMCORE_INSTANCE_IDENTIFIER }}
+        PIMCORE_PRODUCT_KEY=${{ secrets.PIMCORE_PRODUCT_KEY }}

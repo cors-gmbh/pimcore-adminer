@@ -1,0 +1,11 @@
+imports:
+    # default (domain), ui_studio, ui, ui_precision, ui_cache: formatters, Chrome/Panther, screenshots, recording, tags
+    - vendor/coreshop/core-shop/src/CoreShop/Bundle/TestBundle/Resources/config/behat/profiles.yml
+    - tests/Behat/Resources/config/suites.yml
+
+# Merged into every profile: the kernel of the test app.
+default:
+    extensions:
+        FriendsOfBehat\SymfonyExtension:
+            bootstrap: vendor/coreshop/test-setup/behat-bootstrap.php
+            kernel: { class: BehatKernel, environment: test }

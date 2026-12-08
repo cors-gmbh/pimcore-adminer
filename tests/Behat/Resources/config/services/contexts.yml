@@ -1,0 +1,35 @@
+services:
+    _defaults:
+        public: true
+
+    # Test environment only: the Behat workflow of CI runs coreshop:install, see the class.
+    CORS\Bundle\AdminerBundle\Tests\Behat\Command\CoreShopInstallPlaceholderCommand:
+        public: false
+        tags:
+            - { name: console.command }
+
+    # Contexts
+    CORS\Bundle\AdminerBundle\Tests\Behat\Context\Domain\AdminerRequestContext:
+        arguments:
+            - '@kernel'
+
+    CORS\Bundle\AdminerBundle\Tests\Behat\Context\Hook\AdminerDatabaseContext:
+        arguments:
+            - '@doctrine.dbal.default_connection'
+
+    CORS\Bundle\AdminerBundle\Tests\Behat\Context\Setup\DatabaseTableContext:
+        arguments:
+            - '@doctrine.dbal.default_connection'
+
+    CORS\Bundle\AdminerBundle\Tests\Behat\Context\Ui\AdminerContext:
+        arguments:
+            - '@CORS\Bundle\AdminerBundle\Tests\Behat\Element\AdminerElement'
+            - '@CoreShop\Bundle\TestBundle\Element\Studio\MainNavigationElementInterface'
+            - '@doctrine.dbal.default_connection'
+
+    # Elements
+    CORS\Bundle\AdminerBundle\Tests\Behat\Element\AdminerElement:
+        parent: FriendsOfBehat\PageObjectExtension\Element\Element
+        public: false
+        arguments:
+            $panel: '@CoreShop\Bundle\TestBundle\Element\Studio\PanelElementInterface'

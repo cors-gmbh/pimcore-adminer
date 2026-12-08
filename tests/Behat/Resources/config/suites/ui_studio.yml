@@ -1,0 +1,26 @@
+# Pimcore Studio suites (profile `ui_studio`, features/ui/studio): the navigation entry and the widget of the bundle,
+# and Adminer in it, served by the lane's web server (Adminer cannot run inside the Behat process, see
+# Context\Domain\AdminerRequestContext). The bundle's hook keeps Adminer to the database of the test app.
+default:
+    suites:
+        ui_studio_adminer_widget:
+            contexts: &ui_studio_contexts
+                - CoreShop\Bundle\TestBundle\Context\Hook\DoctrineORMContext
+                - CoreShop\Bundle\TestBundle\Context\Hook\PimcoreDaoContext
+                - CoreShop\Bundle\TestBundle\Context\Hook\StudioStateContext
+                - CORS\Bundle\AdminerBundle\Tests\Behat\Context\Hook\AdminerDatabaseContext
+
+                - CoreShop\Bundle\TestBundle\Context\Setup\StudioUserContext
+                - CORS\Bundle\AdminerBundle\Tests\Behat\Context\Setup\DatabaseTableContext
+
+                - CoreShop\Bundle\TestBundle\Context\Ui\Studio\LoginContext
+                - CoreShop\Bundle\TestBundle\Context\Ui\Studio\NavigationContext
+                - CoreShop\Bundle\TestBundle\Context\Ui\Studio\PanelContext
+                - CORS\Bundle\AdminerBundle\Tests\Behat\Context\Ui\AdminerContext
+            filters:
+                tags: "@ui_studio&&@adminer_widget"
+
+        ui_studio_adminer_database:
+            contexts: *ui_studio_contexts
+            filters:
+                tags: "@ui_studio&&@adminer_database"

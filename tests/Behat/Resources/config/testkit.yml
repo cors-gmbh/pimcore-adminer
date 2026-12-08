@@ -1,0 +1,10 @@
+core_shop_test:
+    # The widget the bundle adds to Studio (assets/src/modules/adminer-extension.tsx); the steps write it as "the
+    # CoreShop adminer panel", the group is for the step about all of them. The bundle defines no Studio permission:
+    # the controller lets Pimcore admins in only.
+    studio:
+        panels:
+            adminer:
+                path: [System, Adminer]
+                widget: cors-adminer
+                group: adminer

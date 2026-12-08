@@ -1,0 +1,43 @@
+# Repo-specific configuration of the Behat test app (features/, tests/Behat) on the CoreShop testing kit. Lives next
+# to the synced config.yaml so that the synced file stays byte-identical to its template. The name has to sort after
+# "config.yaml": the files load alphabetically, and the parameter below overrides one of the synced file.
+# Docs: docs/running-the-tests.md
+imports:
+    # Isolation of the parallel lanes (no effect without the lane variables, e.g. in CI)
+    - { resource: ../../../vendor/coreshop/core-shop/src/CoreShop/Bundle/TestBundle/Resources/config/app/lanes.php }
+    - { resource: ../../../tests/Behat/Resources/config/services.yml }
+
+parameters:
+    # The synced test/config.yaml pins pimcore.encryption.secret to a dummy key; Pimcore validates the
+    # product key against this parameter, so the registered secret must win (files load alphabetically).
+    pimcore.encryption.secret: '%env(PIMCORE_ENCRYPTION_SECRET)%'
+
+# Fallback for runs that export no PIMCORE_OPENSEARCH_DSN — the DSN itself
+# cannot be set here, the Generic Data Index bundle re-declares it from the
+# environment in its prepend() and that wins over app config.
+pimcore_open_search_client:
+    clients:
+        default:
+            hosts: ['http://127.0.0.1:9200']
+
+framework:
+    session:
+        handler_id: ~
+        storage_factory_id: session.storage.factory.mock_file
+        name: MOCKSESSID
+        gc_probability: null
+    cache:
+        app: cache.adapter.filesystem
+
+# The kit's web servers run without the debug kernel: Pimcore's full page cache would serve cached pages to other
+# sessions.
+pimcore:
+    full_page_cache:
+        enabled: false
+
+# Every Studio scenario logs in and loads Studio from 127.0.0.1, so a full ui_studio run exceeds the general limit of
+# the Studio API (500 requests a minute per client IP). Adminer lives below the Studio API prefix as well: every page
+# of it costs a handful of requests more.
+pimcore_studio_backend:
+    rate_limiting:
+        enabled: false
